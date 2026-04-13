@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Despesas da Casa • Smart Wallet</title>
+  
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Font Awesome (ícones profissionais) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at 10% 20%, #1a2a3a, #0b1219);
+      padding: 16px;
+    }
+
+    /* Container principal com efeito glass */
+    .app {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(20, 30, 45, 0.8);
+      backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      border: 1px solid rgba(100, 180, 255, 0.15);
+      border-radius: 32px;
+      padding: 24px 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(80, 160, 255, 0.1) inset;
+      color: #eef4ff;
+      transition: all 0.2s ease;
+    }
+
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 500;
+      letter-spacing: -0.5px;
+      margin-bottom: 20px;
+      font-size: 1.8rem;
+      text-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    }
+    h2 i {
+      color: #3bc9db;
+      font-size: 1.6rem;
+    }
+
+    /* Área de scroll para a lista */
+    .lista-container {
+      max-height: 320px;
+      overflow-y: auto;
+      padding-right: 4px;
+      margin-bottom: 12px;
+      scrollbar-width: thin;
+      scrollbar-color: #3a6ea5 #1e2f41;
+    }
+    .lista-container::-webkit-scrollbar {
+      width: 5px;
+    }
+    .lista-container::-webkit-scrollbar-track {
+      background: #1e2f41;
+      border-radius: 10px;
+    }
+    .lista-container::-webkit-scrollbar-thumb {
+      background: #3a6ea5;
+      border-radius: 10px;
+    }
+
+    /* Linha de despesa */
+    .linha {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 8px 10px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,0.05);
+      backdrop-filter: blur(4px);
+      animation: fadeIn 0.2s ease;
+    }
+
+    select, input {
+      background: rgba(10, 20, 30, 0.7);
+      border: 1px solid #2c4058;
+      color: white;
+      padding: 10px 12px;
+      border-radius: 16px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: all 0.2s;
+    }
+    select {
+      flex: 2;
+      cursor: pointer;
+    }
+    input[type="text"] {
+      flex: 2;
+    }
+    input[type="number"] {
+      flex: 1.5;
+      min-width: 90px;
+    }
+    select:focus, input:focus {
+      border-color: #3bc9db;
+      box-shadow: 0 0 0 3px rgba(59, 201, 219, 0.2);
+      background: #0f1a24;
+    }
+
+    /* Botão de remover */
+    .btn-remover {
+      background: rgba(220, 60, 60, 0.2);
+      border: 1px solid rgba(220, 100, 100, 0.3);
+      color: #ffb3b3;
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 1rem;
+    }
+    .btn-remover:hover {
+      background: rgba(220, 60, 60, 0.5);
+      color: white;
+      border-color: #ff6b6b;
+    }
+
+    /* Botões principais */
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 16px 0 12px;
+    }
+    .btn {
+      background: #1e3448;
+      border: 1px solid #305a7a;
+      color: #e0f0ff;
+      padding: 12px 16px;
+      border-radius: 40px;
+      font-weight: 500;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+      flex: 1 0 120px;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+    }
+    .btn-primary {
+      background: #0d6e8f;
+      border-color: #3bc9db;
+      color: white;
+      font-weight: 600;
+    }
+    .btn-primary:hover {
+      background: #1a8fb0;
+      box-shadow: 0 8px 18px rgba(59, 201, 219, 0.2);
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #3a5f7a;
+    }
+    .btn-outline:hover {
+      background: #1e3a50;
+    }
+    .btn i {
+      font-size: 1rem;
+    }
+
+    /* Total */
+    .total-card {
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 24px;
+      padding: 18px 20px;
+      margin: 16px 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-left: 6px solid #3bc9db;
+      backdrop-filter: blur(8px);
+    }
+    .total-label {
+      font-size: 1.2rem;
+      font-weight: 400;
+      opacity: 0.9;
+    }
+    .total-value {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: #d6f0ff;
+      text-shadow: 0 2px 8px #0a1c2a;
+    }
+
+    /* Canvas do gráfico */
+    .chart-wrapper {
+      background: rgba(10, 22, 35, 0.5);
+      border-radius: 24px;
+      padding: 16px 8px 8px;
+      margin-top: 8px;
+      backdrop-filter: blur(4px);
+      border: 1px solid #1f405a;
+    }
+    canvas {
+      display: block;
+      width: 100% !important;
+      height: auto !important;
+      max-height: 240px;
+      cursor: pointer;
+      border-radius: 16px;
+    }
+
+    /* Modal de dicas */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      visibility: hidden;
+      opacity: 0;
+      transition: 0.2s ease;
+      padding: 20px;
+    }
+    .modal {
+      background: #162b3c;
+      border: 1px solid #3a7899;
+      border-radius: 36px;
+      max-width: 400px;
+      width: 100%;
+      padding: 28px 24px;
+      box-shadow: 0 30px 50px #00000055;
+      transform: scale(0.95);
+      transition: 0.2s;
+      color: #f0f9ff;
+    }
+    .modal-overlay.active {
+      visibility: visible;
+      opacity: 1;
+    }
+    .modal-overlay.active .modal {
+      transform: scale(1);
+    }
+    .modal h3 {
+      font-size: 1.8rem;
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #2e5775;
+      padding-bottom: 12px;
+    }
+    .modal p {
+      font-size: 1.05rem;
+      line-height: 1.5;
+      margin: 18px 0;
+    }
+    .modal button {
+      background: #1a8fb0;
+      border: none;
+      padding: 14px 20px;
+      border-radius: 40px;
+      width: 100%;
+      font-weight: bold;
+      color: white;
+      font-size: 1.1rem;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: 0.2s;
+    }
+    .modal button:hover {
+      background: #3bc9db;
+    }
+
+    /* animação */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .text-small {
+      font-size: 0.8rem;
+      opacity: 0.7;
+      margin-top: 6px;
+      text-align: center;
+    }
+    i {
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <h2>
+    <i class="fas fa-wallet"></i> 
+    Despesas da Casa
+  </h2>
+
+  <!-- Lista de despesas dinâmica -->
+  <div class="lista-container" id="listaContainer">
+    <div id="lista"></div>
+  </div>
+
+  <!-- Botões de ação -->
+  <div class="actions">
+    <button class="btn btn-primary" onclick="adicionarCampo()">
+      <i class="fas fa-plus-circle"></i> Adicionar
+    </button>
+    <button class="btn btn-outline" onclick="calcularEAtualizar()">
+      <i class="fas fa-calculator"></i> Calcular
+    </button>
+    <button class="btn btn-outline" onclick="gerarGrafico()">
+      <i class="fas fa-chart-pie"></i> Gráfico
+    </button>
+    <button class="btn btn-outline" onclick="limparTudo()">
+      <i class="fas fa-trash-alt"></i> Limpar
+    </button>
+  </div>
+
+  <!-- Card do Total -->
+  <div class="total-card">
+    <span class="total-label"><i class="fas fa-coins" style="margin-right: 8px;"></i>Total</span>
+    <span class="total-value" id="total">R$ 0,00</span>
+  </div>
+
+  <!-- Área do gráfico -->
+  <div class="chart-wrapper">
+    <canvas id="grafico"></canvas>
+    <div class="text-small">
+      <i class="fas fa-mouse-pointer"></i> Clique em uma fatia para ver dicas de economia
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Dicas -->
+<div class="modal-overlay" id="modalDicas" onclick="fecharModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h3 id="modalTitulo"><i class="fas fa-lightbulb"></i> Energia</h3>
+    <p id="modalTexto">Carregando dicas inteligentes...</p>
+    <button onclick="fecharModal()">Entendi</button>
+  </div>
+</div>
+
+<script>
+  (function(){
+    "use strict";
+
+    // ---------- DICAS DE ECONOMIA (banco de dados) ----------
+    const dicasDB = {
+      "Aluguel": "💼 Negocie reajustes com o proprietário; considere um fiador ou seguro fiança mais barato. Pesquise imóveis similares no bairro para ter argumentos.",
+      "Energia": "⚡ Use lâmpadas LED, evite stand-by, desligue aparelhos da tomada. Aproveite a luz natural e passe roupa acumulada.",
+      "Água": "💧 Feche a torneira ao escovar os dentes, cronometre o banho, reutilize água da máquina para limpeza e verifique vazamentos.",
+      "Internet": "🌐 Verifique planos de operadoras menores, negocie fidelidade e veja se a velocidade contratada é realmente necessária.",
+      "Mercado": "🛒 Faça lista de compras, evite ir com fome, pesquise promoções em atacarejos e priorize marcas próprias.",
+      "Gás": "🔥 Banhos mais curtos, use a chama no tamanho da panela e mantenha o fogão limpo para eficiência.",
+      "Transporte": "🚌 Use aplicativos de carona, combine trajetos, utilize transporte público ou bicicleta quando possível.",
+      "Outro": "📌 Revise essa despesa: ela é essencial? Pesquise alternativas mais baratas ou formas de rateio."
+    };
+
+    // Lista padrão (usada no select)
+    const despesasPadrao = ["Aluguel","Energia","Água","Internet","Mercado","Gás","Transporte"];
+    
+    // Referências DOM
+    const listaEl = document.getElementById('lista');
+    const totalEl = document.getElementById('total');
+    let chartInstance = null;
+
+    // ---------- FUNÇÕES AUXILIARES ----------
+    function formatarMoeda(valor) {
+      return Number(valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // Atualiza total (percorre inputs)
+    function atualizarTotal() {
+      let total = 0;
+      document.querySelectorAll('.input-valor').forEach(input => {
+        const val = parseFloat(input.value);
+        if (!isNaN(val) && val > 0) total += val;
+      });
+      totalEl.textContent = `R$ ${formatarMoeda(total)}`;
+      return total;
+    }
+
+    // Salvar estado atual no localStorage
+    function salvarDados() {
+      const linhas = [];
+      document.querySelectorAll('.linha').forEach(linha => {
+        const select = linha.querySelector('select');
+        const inputNome = linha.querySelector('.input-nome-custom');
+        const inputValor = linha.querySelector('.input-valor');
+        
+        if (!select || !inputValor) return;
+        
+        const isCustom = select.style.display === 'none';
+        const tipo = isCustom ? inputNome.value.trim() : select.value;
+        
+        linhas.push({
+          tipo: tipo || (isCustom ? "Personalizado" : select.value),
+          custom: isCustom,
+          valor: inputValor.value
+        });
+      });
+      localStorage.setItem('despesas_smart', JSON.stringify(linhas));
+    }
+
+    // Cria uma linha (com dados ou vazia)
+    function criarLinha(dados = null) {
+      const div = document.createElement('div');
+      div.className = 'linha';
+
+      // Select padrão
+      const select = document.createElement('select');
+      despesasPadrao.forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat;
+        select.appendChild(opt);
+      });
+      const optOutro = document.createElement('option');
+      optOutro.value = 'Outro';
+      optOutro.textContent = '✏️ Outro (personalizar)';
+      select.appendChild(optOutro);
+
+      // Input nome customizado
+      const inputNome = document.createElement('input');
+      inputNome.type = 'text';
+      inputNome.placeholder = 'Ex: Streaming';
+      inputNome.className = 'input-nome-custom';
+      inputNome.style.display = 'none';
+
+      // Input valor
+      const inputValor = document.createElement('input');
+      inputValor.type = 'number';
+      inputValor.placeholder = 'R$ 0,00';
+      inputValor.step = '0.01';
+      inputValor.min = '0';
+      inputValor.className = 'input-valor';
+
+      // Botão remover
+      const btnRemover = document.createElement('div');
+      btnRemover.className = 'btn-remover';
+      btnRemover.innerHTML = '<i class="fas fa-trash-alt"></i>';
+      btnRemover.title = 'Remover despesa';
+      btnRemover.onclick = () => {
+        div.remove();
+        salvarDados();
+        atualizarTotal();
+        if (chartInstance) gerarGrafico(); // atualiza gráfico
+      };
+
+      // Eventos para salvar automaticamente
+      const dispararSalvamento = () => {
+        salvarDados();
+        atualizarTotal();
+      };
+
+      select.addEventListener('change', (e) => {
+        if (select.value === 'Outro') {
+          select.style.display = 'none';
+          inputNome.style.display = 'block';
+          inputNome.focus();
+        }
+        dispararSalvamento();
+      });
+
+      inputNome.addEventListener('input', dispararSalvamento);
+      inputValor.addEventListener('input', () => {
+        dispararSalvamento();
+        if (chartInstance) gerarGrafico(); // gráfico dinâmico ao digitar
+      });
+
+      // Preencher se vier dados
+      if (dados) {
+        inputValor.value = dados.valor || '';
+        if (dados.custom) {
+          select.style.display = 'none';
+          inputNome.style.display = 'block';
+          inputNome.value = dados.tipo;
+        } else {
+          // Tenta setar o select
+          const optionExist = Array.from(select.options).find(opt => opt.value === dados.tipo);
+          if (optionExist) select.value = dados.tipo;
+          else {
+            // fallback: se não existe no padrão (ex: veio de um custom antigo)
+            select.value = 'Outro';
+            select.style.display = 'none';
+            inputNome.style.display = 'block';
+            inputNome.value = dados.tipo;
+          }
+        }
+      }
+
+      div.appendChild(select);
+      div.appendChild(inputNome);
+      div.appendChild(inputValor);
+      div.appendChild(btnRemover);
+      
+      return div;
+    }
+
+    // Adiciona campo (novo ou com dados)
+    window.adicionarCampo = function(dados = null) {
+      const novaLinha = criarLinha(dados);
+      listaEl.appendChild(novaLinha);
+      salvarDados();
+      atualizarTotal();
+      // Scroll suave para o novo campo
+      novaLinha.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+
+    // Calcular + atualizar
+    window.calcularEAtualizar = function() {
+      const total = atualizarTotal();
+      salvarDados();
+      // Feedback visual sutil
+      totalEl.style.transform = 'scale(1.05)';
+      setTimeout(() => totalEl.style.transform = 'scale(1)', 100);
+      return total;
+    };
+
+    // Gerar gráfico com interatividade
+    window.gerarGrafico = function() {
+      const labels = [];
+      const valores = [];
+      const backgroundColors = [
+        '#3bc9db', '#4dabf7', '#748ffc', '#9775fa', '#e599f7', 
+        '#faa2c1', '#ffa94d', '#94d82d', '#20c997', '#63e6be'
+      ];
+
+      document.querySelectorAll('.linha').forEach((linha, idx) => {
+        const select = linha.querySelector('select');
+        const inputNome = linha.querySelector('.input-nome-custom');
+        const inputValor = linha.querySelector('.input-valor');
+        
+        let nome = '';
+        if (select.style.display === 'none') {
+          nome = inputNome.value.trim() || 'Personalizado';
+        } else {
+          nome = select.value;
+        }
+        
+        const val = parseFloat(inputValor.value);
+        if (!isNaN(val) && val > 0) {
+          labels.push(nome);
+          valores.push(val);
+        }
+      });
+
+      const ctx = document.getElementById('grafico').getContext('2d');
+      
+      if (chartInstance) chartInstance.destroy();
+
+      if (valores.length === 0) {
+        // placeholder visual
+        chartInstance = new Chart(ctx, {
+          type: 'doughnut',
+          data: { labels: ['Sem dados'], datasets: [{ data: [1], backgroundColor: ['#2c4058'] }] },
+          options: { plugins: { legend: { labels: { color: '#ccc' } } } }
+        });
+        return;
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: valores,
+            backgroundColor: backgroundColors.slice(0, labels.length),
+            borderWidth: 0,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: '#d6e6ff', font: { size: 12, weight: '500' }, padding: 16 }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const val = ctx.raw;
+                  const total = ctx.dataset.data.reduce((a,b) => a+b, 0);
+                  const percent = ((val/total)*100).toFixed(1);
+                  return `${ctx.label}: R$ ${formatarMoeda(val)} (${percent}%)`;
+                }
+              }
+            }
+          },
+          // 🔥 INTERATIVIDADE: clique na fatia
+          onClick: (event, item) => {
+            if (item.length > 0) {
+              const index = item[0].index;
+              const categoria = chartInstance.data.labels[index];
+              mostrarDicas(categoria);
+            }
+          }
+        }
+      });
+    };
+
+    // ---------- MODAL DE DICAS ----------
+    window.mostrarDicas = function(categoria) {
+      const modal = document.getElementById('modalDicas');
+      const titulo = document.getElementById('modalTitulo');
+      const texto = document.getElementById('modalTexto');
+      
+      let dica = dicasDB[categoria] || `💡 Revise a despesa "${categoria}": busque formas de otimizar, cancelar ou substituir.`;
+      
+      titulo.innerHTML = `<i class="fas fa-lightbulb" style="color:#f5d33c;"></i> ${categoria}`;
+      texto.textContent = dica;
+      modal.classList.add('active');
+    };
+
+    window.fecharModal = function(event) {
+      if (!event || event.target === event.currentTarget || event.type === 'click') {
+        document.getElementById('modalDicas').classList.remove('active');
+      }
+    };
+
+    // Fechar modal com ESC
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.getElementById('modalDicas').classList.remove('active');
+      }
+    });
+
+    // Limpar todos os campos (mantém pelo menos 1 linha vazia)
+    window.limparTudo = function() {
+      listaEl.innerHTML = '';
+      // Adiciona 3 campos limpos
+      for(let i=0; i<3; i++) adicionarCampo();
+      salvarDados();
+      atualizarTotal();
+      if (chartInstance) gerarGrafico();
+    };
+
+    // Carregar dados salvos
+    function carregarDados() {
+      const dadosSalvos = JSON.parse(localStorage.getItem('despesas_smart')) || [];
+      listaEl.innerHTML = '';
+      
+      if (dadosSalvos.length === 0) {
+        // Estado inicial: 3 campos
+        for(let i=0; i<3; i++) adicionarCampo();
+      } else {
+        dadosSalvos.forEach(item => {
+          const linha = criarLinha(item);
+          listaEl.appendChild(linha);
+        });
+      }
+      atualizarTotal();
+      // Pequeno delay para garantir DOM pronto para o gráfico
+      setTimeout(() => { if (chartInstance) chartInstance.destroy(); gerarGrafico(); }, 30);
+    }
+
+    // Inicialização
+    window.onload = () => {
+      carregarDados();
+    };
+
+    // Expõe função para uso inline (caso precise)
+    window.salvarDados = salvarDados;
+  })();
+</script>
+</body>
+</html>
